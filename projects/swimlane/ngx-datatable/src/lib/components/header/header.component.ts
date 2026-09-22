@@ -83,7 +83,7 @@ import { DataTableHeaderCellComponent } from './header-cell.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'datatable-header',
-    '[style.height.px]': 'headerHeight()'
+    '[style.height]': 'headerHeightStyle()'
   }
 })
 export class DataTableHeaderComponent {
@@ -106,6 +106,12 @@ export class DataTableHeaderComponent {
 
   readonly headerHeight = input.required<'auto' | number>();
   readonly columns = input.required<TableColumnInternal[]>();
+
+  /** CSS height for the host element (`'auto'` or `'<n>px'`). */
+  readonly headerHeightStyle = computed(() => {
+    const headerHeight = this.headerHeight();
+    return headerHeight === 'auto' ? 'auto' : `${headerHeight}px`;
+  });
 
   readonly sort = output<SortEvent>();
   readonly reorder = output<ReorderEventInternal>();
