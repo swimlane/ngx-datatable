@@ -42,6 +42,20 @@ describe('DataTableHeaderComponent', () => {
     vi.useRealTimers();
   });
 
+  it('should apply a numeric headerHeight as a px height style', () => {
+    componentRef.setInput('headerHeight', 75);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.style.height).toBe('75px');
+  });
+
+  it('should apply an "auto" headerHeight as an auto height style, not "autopx"', () => {
+    componentRef.setInput('headerHeight', 'auto');
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.style.height).toBe('auto');
+  });
+
   it('should render with given column headers', async () => {
     componentRef.setInput(
       'columns',
