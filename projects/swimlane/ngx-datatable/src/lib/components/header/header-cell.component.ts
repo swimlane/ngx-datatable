@@ -172,6 +172,8 @@ export class DataTableHeaderCellComponent implements OnInit, OnDestroy {
   });
 
   private initialWidth?: number;
+  /** The handle sits at the inline end, so in RTL the column grows when dragging to the left. */
+  private resizeDirection: 1 | -1 = 1;
   private element = inject(ElementRef).nativeElement;
   private subscription?: Subscription;
 
@@ -248,6 +250,7 @@ export class DataTableHeaderCellComponent implements OnInit, OnDestroy {
 
   protected onMousedown(): void {
     this.initialWidth = this.element.clientWidth;
+    this.resizeDirection = getComputedStyle(this.element).direction === 'rtl' ? -1 : 1;
   }
 
   protected onMouseup(): void {
@@ -256,7 +259,7 @@ export class DataTableHeaderCellComponent implements OnInit, OnDestroy {
 
   protected move({ currentX, initialX }: DragEvent): void {
     this.resizing.emit({
-      width: this.initialWidth! + (currentX - initialX),
+      width: this.initialWidth! + (currentX - initialX) * this.resizeDirection,
       column: this.column()
     });
   }

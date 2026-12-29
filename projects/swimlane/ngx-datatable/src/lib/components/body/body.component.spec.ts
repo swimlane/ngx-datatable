@@ -75,6 +75,40 @@ describe('DataTableBodyComponent', () => {
     });
   });
 
+  describe('focusCell', () => {
+    let row: HTMLElement;
+    let cells: HTMLElement[];
+
+    const pressOnMiddleCell = (key: string): number => {
+      component.focusCell(cells[1], row, key, 1);
+      return cells.indexOf(document.activeElement as HTMLElement);
+    };
+
+    beforeEach(() => {
+      row = document.createElement('div');
+      cells = [0, 1, 2].map(() => {
+        const cell = document.createElement('div');
+        cell.tabIndex = -1;
+        return cell;
+      });
+      row.append(...cells);
+      document.body.append(row);
+    });
+
+    afterEach(() => row.remove());
+
+    it('should move to the previous cell on the left and the next cell on the right', () => {
+      expect(pressOnMiddleCell('ArrowLeft')).toBe(0);
+      expect(pressOnMiddleCell('ArrowRight')).toBe(2);
+    });
+
+    it('should move to the next cell on the left and the previous cell on the right in RTL', () => {
+      row.dir = 'rtl';
+      expect(pressOnMiddleCell('ArrowLeft')).toBe(2);
+      expect(pressOnMiddleCell('ArrowRight')).toBe(0);
+    });
+  });
+
   describe('Paging', () => {
     it('should have correct indexes for normal paging with rows > pageSize', () => {
       fixture.componentRef.setInput('externalPaging', false);
