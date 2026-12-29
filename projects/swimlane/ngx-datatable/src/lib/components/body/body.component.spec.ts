@@ -107,6 +107,13 @@ describe('DataTableBodyComponent', () => {
       expect(pressOnMiddleCell('ArrowLeft')).toBe(2);
       expect(pressOnMiddleCell('ArrowRight')).toBe(0);
     });
+
+    it('should follow the direction of the row when a cell has a different one', () => {
+      row.dir = 'rtl';
+      cells[1].dir = 'ltr';
+      expect(pressOnMiddleCell('ArrowLeft')).toBe(2);
+      expect(pressOnMiddleCell('ArrowRight')).toBe(0);
+    });
   });
 
   describe('Paging', () => {

@@ -981,7 +981,7 @@ export class DataTableBodyComponent<TRow extends Row = any> implements OnInit, O
     let nextCellElement: Element | null = null;
 
     if (key === ARROW_LEFT || key === ARROW_RIGHT) {
-      const isRtl = getComputedStyle(cellElement).direction === 'rtl';
+      const isRtl = getComputedStyle(rowElement).direction === 'rtl';
       nextCellElement =
         key === (isRtl ? ARROW_RIGHT : ARROW_LEFT)
           ? cellElement.previousElementSibling
