@@ -756,6 +756,54 @@ describe('DatatableComponent With Ghost Loading', () => {
   });
 });
 
+describe('DatatableComponent in RTL', () => {
+  @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [DatatableComponent, DataTableColumnDirective],
+    template: `
+      <ngx-datatable [rows]="rows()" [scrollbarH]="true">
+        <ngx-datatable-column name="Name" [width]="150" [frozenLeft]="true" />
+        <ngx-datatable-column name="Gender" [width]="300" />
+        <ngx-datatable-column name="Age" [width]="300" />
+        <ngx-datatable-column name="State" [width]="150" [frozenRight]="true" />
+      </ngx-datatable>
+    `,
+    host: {
+      'dir': 'rtl',
+      '[style.display]': '"block"',
+      '[style.inline-size.px]': '500'
+    }
+  })
+  class TestFixtureRtlComponent {
+    readonly rows = signal([{ name: 'Ramsey', gender: 'male', age: 52, state: 'Ohio' }]);
+  }
+
+  it('should keep frozen columns at the edges while scrolling horizontally', async () => {
+    const fixture = TestBed.createComponent(TestFixtureRtlComponent);
+    await fixture.whenStable();
+
+    const element = fixture.nativeElement as HTMLElement;
+    const grid = element.querySelector<HTMLElement>('.datatable-grid')!;
+    const { left: gridLeft, right: gridRight } = grid.getBoundingClientRect();
+    expect(grid.scrollWidth).toBeGreaterThan(grid.clientWidth);
+
+    for (const scrollLeft of [0, -200]) {
+      grid.scrollLeft = scrollLeft;
+
+      const startGroups = element.querySelectorAll('.datatable-row-left');
+      const endGroups = element.querySelectorAll('.datatable-row-right');
+      expect(startGroups.length).toBe(2);
+      expect(endGroups.length).toBe(2);
+      startGroups.forEach(group =>
+        expect(group.getBoundingClientRect().right).toBeCloseTo(gridRight, 0)
+      );
+      endGroups.forEach(group =>
+        expect(group.getBoundingClientRect().left).toBeCloseTo(gridLeft, 0)
+      );
+    }
+  });
+});
+
 describe('DatatableComponent With Frozen columns', () => {
   @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
