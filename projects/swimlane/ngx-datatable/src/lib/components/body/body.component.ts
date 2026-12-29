@@ -980,10 +980,12 @@ export class DataTableBodyComponent<TRow extends Row = any> implements OnInit, O
   ): void {
     let nextCellElement: Element | null = null;
 
-    if (key === ARROW_LEFT) {
-      nextCellElement = cellElement.previousElementSibling;
-    } else if (key === ARROW_RIGHT) {
-      nextCellElement = cellElement.nextElementSibling;
+    if (key === ARROW_LEFT || key === ARROW_RIGHT) {
+      const isRtl = getComputedStyle(rowElement).direction === 'rtl';
+      nextCellElement =
+        key === (isRtl ? ARROW_RIGHT : ARROW_LEFT)
+          ? cellElement.previousElementSibling
+          : cellElement.nextElementSibling;
     } else if (key === ARROW_UP || key === ARROW_DOWN) {
       const nextRowElement = this.getPrevNextRow(rowElement, key);
       if (nextRowElement) {

@@ -42,7 +42,7 @@
 .resize-handle--not-resizable {
   display: inline-block;
   position: absolute;
-  right: 0;
+  inset-inline-end: 0;
   top: 0;
   bottom: 0;
   width: 5px;

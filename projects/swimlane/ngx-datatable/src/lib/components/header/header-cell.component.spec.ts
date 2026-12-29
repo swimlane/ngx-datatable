@@ -72,6 +72,29 @@ describe('DataTableHeaderCellComponent', () => {
     });
   });
 
+  describe('in RTL', () => {
+    beforeEach(() => {
+      fixture.nativeElement.dir = 'rtl';
+      fixture.nativeElement.style.width = '200px';
+    });
+
+    it('should grow the column when dragging the resize handle to the left', async () => {
+      vi.spyOn(component.resizing, 'emit');
+      const initialWidth = await harness.cellWidth();
+      await harness.resizeCell(0, -100);
+      await fixture.whenStable();
+      expect(component.resizing.emit).toHaveBeenCalledWith(
+        expect.objectContaining({ width: initialWidth + 100 })
+      );
+    });
+
+    it('should place the resize handle at the left edge of the cell', () => {
+      const cell: HTMLElement = fixture.nativeElement;
+      const handle = cell.querySelector('.resize-handle')!;
+      expect(handle.getBoundingClientRect().left).toBeCloseTo(cell.getBoundingClientRect().left, 0);
+    });
+  });
+
   it('should emit sort event', async () => {
     vi.spyOn(component.sort, 'emit');
     await harness.applySort();
