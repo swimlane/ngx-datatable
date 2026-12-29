@@ -26,7 +26,10 @@ import { ARROW_DOWN, ARROW_LEFT, ARROW_RIGHT, ARROW_UP, ENTER } from '../../util
   template: `
     @let column = this.column();
     @let row = this.row();
-    <div class="datatable-body-cell-label" [style.margin-left.px]="calcLeftMargin(column, row)">
+    <div
+      class="datatable-body-cell-label"
+      [style.margin-inline-start.px]="calcLeftMargin(column, row)"
+    >
       @let displayCheck = this.displayCheck();
       @if (column.checkboxable && (!displayCheck || displayCheck(row, publicColumn(), value()))) {
         <label class="datatable-checkbox">

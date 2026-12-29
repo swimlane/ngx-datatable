@@ -131,6 +131,32 @@ describe('DataTableBodyCellComponent', () => {
     });
   });
 
+  describe('tree indentation', () => {
+    const getIndentation = (direction: 'ltr' | 'rtl'): { left: string; right: string } => {
+      const label = fixture.nativeElement.querySelector('.datatable-body-cell-label');
+      fixture.nativeElement.dir = direction;
+      const { marginLeft, marginRight } = getComputedStyle(label);
+      return { left: marginLeft, right: marginRight };
+    };
+
+    beforeEach(async () => {
+      component.setInput('row', { id: 1, level: 2 });
+      const columns = toInternalColumn([
+        { name: 'Tree', prop: 'id', isTreeColumn: true, treeLevelIndent: 10 }
+      ]);
+      component.setInput('column', columns[0]);
+      await fixture.whenStable();
+    });
+
+    it('should indent from the left in LTR', () => {
+      expect(getIndentation('ltr')).toEqual({ left: '20px', right: '0px' });
+    });
+
+    it('should indent from the right in RTL', () => {
+      expect(getIndentation('rtl')).toEqual({ left: '0px', right: '20px' });
+    });
+  });
+
   describe('cell template', () => {
     let templateFixture: ComponentFixture<MockCellTemplateComponent>;
     beforeEach(async () => {
