@@ -1,5 +1,4 @@
 import { TableColumnGroup, TableColumnInternal } from '../types/internal.types';
-import { TableColumnProp } from '../types/table-column.type';
 import { columnsByPin, columnTotalWidth } from './column';
 
 /**
@@ -21,22 +20,24 @@ export const getTotalFlexGrow = (columns: TableColumnInternal[]) => {
  */
 export const adjustColumnWidths = (allColumns: TableColumnInternal[], expectedWidth: number) => {
   const columnsWidth = columnTotalWidth(allColumns);
-  const totalFlexGrow = getTotalFlexGrow(allColumns);
-  const colsByGroup = columnsByPin(allColumns);
-
-  if (columnsWidth !== expectedWidth) {
-    scaleColumns(colsByGroup, expectedWidth, totalFlexGrow);
+  if (
+    columnsWidth !== expectedWidth ||
+    allColumns.some(
+      c => c.canAutoResize && (c.flexGrow ?? 0) > 0 && c.maxWidth && c.width() > c.maxWidth
+    )
+  ) {
+    scaleColumns(columnsByPin(allColumns), expectedWidth);
   }
 };
 
 /**
  * Resizes columns based on the flexGrow property, while respecting manually set widths
  */
-const scaleColumns = (colsByGroup: TableColumnGroup, maxWidth: number, totalFlexGrow: number) => {
+const scaleColumns = (colsByGroup: TableColumnGroup, maxWidth: number) => {
   const columns: TableColumnInternal[] = Object.values(colsByGroup).flat();
   let remainingWidth = maxWidth;
 
-  // calculate total width and flexgrow points for columns that can be resized
+  let flexible: TableColumnInternal[] = [];
   for (const column of columns) {
     if (column.$$oldWidth) {
       // when manually resized, switch off auto-resize
@@ -46,41 +47,37 @@ const scaleColumns = (colsByGroup: TableColumnGroup, maxWidth: number, totalFlex
     // Zeroing these left them invisible until consumers set canAutoResize=false.
     if (!column.canAutoResize || (column.flexGrow ?? 0) <= 0) {
       remainingWidth -= column.width();
-      if (!column.canAutoResize) {
-        totalFlexGrow -= column.flexGrow ?? 0;
-      }
     } else {
-      column.width.set(0);
+      flexible.push(column);
     }
   }
 
-  const hasMinWidth: Record<TableColumnProp, boolean> = {};
+  while (flexible.length) {
+    const widthPerFlexPoint = remainingWidth / getTotalFlexGrow(flexible);
+    let adjustment = 0;
 
-  // resize columns until no width is left to be distributed
-  if (totalFlexGrow > 0) {
-    do {
-      const widthPerFlexPoint = remainingWidth / totalFlexGrow;
-      remainingWidth = 0;
+    for (const column of flexible) {
+      const share = widthPerFlexPoint * column.flexGrow!;
+      const width = Math.max(0, column.minWidth ?? 0, Math.min(share, column.maxWidth || Infinity));
+      column.width.set(width);
+      adjustment += width - share;
+    }
 
-      for (const column of columns) {
-        // if the column can be resize and it hasn't reached its minimum width yet
-        if (
-          column.canAutoResize &&
-          (column.flexGrow ?? 0) > 0 &&
-          !hasMinWidth[column.prop]
-        ) {
-          const newWidth = column.width() + (column.flexGrow ?? 0) * widthPerFlexPoint;
-          if (column.minWidth !== undefined && newWidth < column.minWidth) {
-            remainingWidth += newWidth - column.minWidth;
-            column.width.set(column.minWidth);
-            hasMinWidth[column.prop] = true;
-          } else {
-            // Never allow negative tracks (aligns with forceFillColumnWidths).
-            column.width.set(Math.max(0, newWidth));
-          }
-        }
+    if (!adjustment) {
+      break;
+    }
+
+    // When clamping leaves room, only freeze columns at their maximum.
+    // When it causes overflow, only freeze minima. The opposite bound may
+    // no longer apply after redistributing the remaining space.
+    flexible = flexible.filter(column => {
+      const share = widthPerFlexPoint * column.flexGrow!;
+      if (adjustment < 0 ? column.width() < share : column.width() > share) {
+        remainingWidth -= column.width();
+        return false;
       }
-    } while (remainingWidth !== 0);
+      return true;
+    });
   }
 
   // Adjust for any remaining offset in computed widths vs maxWidth

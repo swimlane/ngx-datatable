@@ -43,6 +43,55 @@ describe('Math function', () => {
 
   describe('adjustColumnWidths', () => {
     describe('flex mode', () => {
+      it('should redistribute a capped share in proportion to the remaining flex weights', () => {
+        const cols = toInternalColumn([
+          { prop: 'fixed', width: 40, flexGrow: 0 },
+          { prop: 'short', maxWidth: 80, flexGrow: 2 },
+          { prop: 'name', flexGrow: 1 },
+          { prop: 'title', flexGrow: 3 }
+        ]);
+
+        adjustColumnWidths(cols, 600);
+
+        expect(cols.map(c => c.width())).toEqual([40, 80, 120, 360]);
+      });
+
+      it('should reconsider the minimum when a capped column releases space', () => {
+        const cols = toInternalColumn([
+          { prop: 'short', maxWidth: 40, flexGrow: 1 },
+          { prop: 'name', minWidth: 110, flexGrow: 1 },
+          { prop: 'title', flexGrow: 1 }
+        ]);
+
+        adjustColumnWidths(cols, 300);
+
+        expect(cols.map(c => c.width())).toEqual([40, 130, 130]);
+      });
+
+      it('should stop at the maximum widths and shrink again on resize', () => {
+        const cols = toInternalColumn([
+          { prop: 'title', minWidth: 80, maxWidth: 320, flexGrow: 1 },
+          { prop: 'date', maxWidth: 100, flexGrow: 1 }
+        ]);
+
+        adjustColumnWidths(cols, 500);
+        expect(cols.map(c => c.width())).toEqual([320, 100]);
+
+        adjustColumnWidths(cols, 180);
+        expect(cols.map(c => c.width())).toEqual([90, 90]);
+      });
+
+      it('should respect maxWidth even when initial widths add up to the table width', () => {
+        const cols = toInternalColumn([
+          { prop: 'date', width: 150, maxWidth: 100, flexGrow: 1 },
+          { prop: 'title', width: 150, flexGrow: 1 }
+        ]);
+
+        adjustColumnWidths(cols, 300);
+
+        expect(cols.map(c => c.width())).toEqual([100, 200]);
+      });
+
       it('should not go over/under compared to given max width', () => {
         const cols = toInternalColumn([
           {
